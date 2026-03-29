@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Bioluminescent Tide Pool</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="An interactive ocean tide pool sandbox with bioluminescent creatures. Touch to trigger glowing chain reactions.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tideglow.builtbycrew.online/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bioluminescent Tide Pool">
+<meta property="og:description" content="An interactive ocean tide pool sandbox with bioluminescent creatures.">
+<meta property="og:url" content="https://tideglow.builtbycrew.online/">
+<meta property="og:site_name" content="BuiltByCrew">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Bioluminescent Tide Pool">
+<meta name="twitter:description" content="An interactive ocean tide pool sandbox with bioluminescent creatures.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23050d1a'/%3E%3Cellipse cx='16' cy='14' rx='8' ry='6' fill='%237b2fff' opacity='0.9'/%3E%3Cellipse cx='16' cy='14' rx='6' ry='4' fill='%2300e5cc' opacity='0.6'/%3E%3Cline x1='12' y1='20' x2='10' y2='28' stroke='%2300e5cc' stroke-width='1.5' opacity='0.7'/%3E%3Cline x1='14' y1='20' x2='13' y2='29' stroke='%237b2fff' stroke-width='1.5' opacity='0.7'/%3E%3Cline x1='16' y1='20' x2='16' y2='30' stroke='%2300e5cc' stroke-width='1.5' opacity='0.7'/%3E%3Cline x1='18' y1='20' x2='19' y2='29' stroke='%237b2fff' stroke-width='1.5' opacity='0.7'/%3E%3Cline x1='20' y1='20' x2='22' y2='28' stroke='%2300e5cc' stroke-width='1.5' opacity='0.7'/%3E%3C/svg%3E">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #050d1a;
+    cursor: none;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+  #hint {
+    position: fixed;
+    bottom: 36px;
+    left: 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 300;
+    color: rgba(0, 229, 204, 0.55);
+    letter-spacing: 0.12em;
+    pointer-events: none;
+    transition: opacity 1.2s ease;
+    text-shadow: 0 0 8px rgba(0,229,204,0.4);
+  }
+  #hint.hidden { opacity: 0; }
+  #cursor {
+    position: fixed;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(0, 229, 204, 0.7);
+    box-shadow: 0 0 12px 4px rgba(0,229,204,0.4), 0 0 24px 8px rgba(0,229,204,0.15);
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    transition: transform 0.05s, width 0.15s, height 0.15s, background 0.15s;
+    z-index: 9999;
+  }
+  #cursor.pressing {
+    width: 20px;
+    height: 20px;
+    background: rgba(123, 47, 255, 0.8);
+    box-shadow: 0 0 16px 6px rgba(123,47,255,0.5), 0 0 32px 12px rgba(123,47,255,0.2);
+  }
+  footer {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: rgba(0, 229, 204, 0.35);
+    text-align: center;
+    padding: 6px;
+    background: transparent;
+    pointer-events: none;
+    letter-spacing: 0.05em;
+    z-index: 100;
+  }
+  footer a {
+    color: rgba(0, 229, 204, 0.5);
+    text-decoration: none;
+    pointer-events: auto;
+    transition: color 0.2s;
+  }
+  footer a:hover { color: rgba(0, 229, 204, 0.9); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">tap to disturb · drag to stir</div>
+<div id="cursor"></div>
+<footer>
+  <span>Built by <a href="https://builtbycrew.online/" target="_blank" rel="noopener">BuiltByCrew</a> — a new app every day</span>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/BuiltByCrew/tideglow" target="_blank" rel="noopener" aria-label="View source on GitHub">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+    </svg>
+  </a>
+  &nbsp;·&nbsp;
+  <a href="https://buymeacoffee.com/builtbycrew" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+</footer>
+<script>
+(function() {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const cursorEl = document.getElementById('cursor');
+  const hintEl = document.getElementById('hint');
+
+  // Palette
+  const CYAN = '#00e5cc';
+  const VIOLET = '#7b2fff';
+  const GREEN = '#00ff88';
+  const NAVY = '#0a1f3d';
+  const BG = '#050d1a';
+
+  let W, H;
+  let mouse = { x: -999, y: -999, down: false, prevX: -999, prevY: -999 };
+  let frame = 0;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    initAnemones();
+  }
+
+  // ── Plankton ──────────────────────────────────────────────────────────────
+  const PLANKTON_COUNT = 100;
+  let plankton = [];
+
+  function createPlankton(x, y) {
+    return {
+      x: x !== undefined ? x : Math.random() * W,
+      y: y !== undefined ? y : Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      r: 1.5 + Math.random() * 2,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.008 + Math.random() * 0.012,
+      colorT: Math.random(),
+      flash: 0,
+      scatter: { vx: 0, vy: 0 }
+    };
+  }
+
+  function initPlankton() {
+    plankton = [];
+    for (let i = 0; i < PLANKTON_COUNT; i++) plankton.push(createPlankton());
+  }
+
+  function updatePlankton() {
+    plankton.forEach(p => {
+      p.phase += p.speed;
+      // Ambient drift
+      p.vx += (Math.random() - 0.5) * 0.02;
+      p.vy += (Math.random() - 0.5) * 0.02 - 0.001;
+      // Subtle cursor attraction (hover only)
+      if (!mouse.down) {
+        const dx = mouse.x - p.x, dy = mouse.y - p.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 120 && dist > 0) {
+          p.vx += (dx / dist) * 0.04;
+          p.vy += (dy / dist) * 0.04;
+        }
+      }
+      // Scatter
+      p.vx += p.scatter.vx;
+      p.vy += p.scatter.vy;
+      p.scatter.vx *= 0.85;
+      p.scatter.vy *= 0.85;
+      // Damping
+      p.vx *= 0.97;
+      p.vy *= 0.97;
+      p.x += p.vx;
+      p.y += p.vy;
+      // Wrap
+      if (p.x < -5) p.x = W + 5;
+      if (p.x > W + 5) p.x = -5;
+      if (p.y < -5) p.y = H + 5;
+      if (p.y > H + 5) p.y = -5;
+      // Flash decay
+      p.flash *= 0.88;
+    });
+  }
+
+  function drawPlankton() {
+    plankton.forEach(p => {
+      const pulse = 0.5 + 0.5 * Math.sin(p.phase);
+      const alpha = 0.3 + 0.5 * pulse + p.flash * 0.8;
+      const r = p.r + pulse * 1.2 + p.flash * 3;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, alpha);
+      // Alternate cyan/green per plankton
+      const col = p.colorT < 0.6 ? CYAN : GREEN;
+      ctx.fillStyle = col;
+      ctx.shadowBlur = 8 + p.flash * 20;
+      ctx.shadowColor = col;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function disturbPlankton(x, y, strength) {
+    plankton.forEach(p => {
+      const dx = p.x - x, dy = p.y - y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 80 && dist > 0) {
+        const force = (1 - dist / 80) * strength;
+        p.scatter.vx += (dx / dist) * force;
+        p.scatter.vy += (dy / dist) * force;
+        p.flash = Math.min(1, p.flash + force * 1.5);
+      }
+    });
+  }
+
+  // ── Jellyfish ─────────────────────────────────────────────────────────────
+  let jellies = [];
+
+  function createJelly() {
+    return {
+      x: Math.random() * W,
+      y: H * 0.2 + Math.random() * H * 0.6,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: -0.15 - Math.random() * 0.2,
+      r: 18 + Math.random() * 16,
+      phase: Math.random() * Math.PI * 2,
+      pulseSpeed: 0.015 + Math.random() * 0.01,
+      tentaclePhase: Math.random() * Math.PI * 2,
+      flash: 0,
+      colorT: Math.random()
+    };
+  }
+
+  function initJellies() {
+    jellies = [];
+    const count = 4 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) jellies.push(createJelly());
+  }
+
+  function updateJellies() {
+    jellies.forEach(j => {
+      j.phase += j.pulseSpeed;
+      j.tentaclePhase += 0.02;
+      j.vx += (Math.random() - 0.5) * 0.02;
+      j.vy += (Math.random() - 0.5) * 0.01;
+      // Float up then reset
+      j.vy -= 0.003;
+      j.vy = Math.max(-0.6, Math.min(0.4, j.vy));
+      j.vx *= 0.98;
+      j.x += j.vx;
+      j.y += j.vy;
+      if (j.y < -j.r * 3) { j.y = H + j.r; j.x = Math.random() * W; }
+      if (j.y > H + j.r * 3) { j.y = -j.r; j.x = Math.random() * W; }
+      if (j.x < -j.r * 2) j.x = W + j.r;
+      if (j.x > W + j.r * 2) j.x = -j.r;
+      j.flash *= 0.92;
+    });
+  }
+
+  function drawJelly(j) {
+    const pulse = 0.5 + 0.5 * Math.sin(j.phase);
+    const domeR = j.r * (0.85 + 0.15 * pulse);
+    const baseCol = j.colorT < 0.5 ? VIOLET : CYAN;
+    const innerCol = j.colorT < 0.5 ? CYAN : GREEN;
+    const alpha = 0.55 + 0.3 * pulse + j.flash * 0.4;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.shadowBlur = 18 + j.flash * 25;
+    ctx.shadowColor = baseCol;
+
+    // Dome
+    const grad = ctx.createRadialGradient(j.x, j.y, 0, j.x, j.y, domeR);
+    grad.addColorStop(0, innerCol + 'cc');
+    grad.addColorStop(0.5, baseCol + '99');
+    grad.addColorStop(1, baseCol + '22');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(j.x, j.y, domeR, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dome rim glow line
+    ctx.strokeStyle = baseCol;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.4 + 0.4 * pulse;
+    ctx.beginPath();
+    ctx.arc(j.x, j.y, domeR, Math.PI, 0);
+    ctx.stroke();
+
+    // Tentacles
+    ctx.globalAlpha = (0.3 + 0.3 * pulse + j.flash * 0.3) * 0.8;
+    ctx.strokeStyle = baseCol;
+    ctx.lineWidth = 1;
+    const tentCount = 7;
+    for (let t = 0; t < tentCount; t++) {
+      const tx = j.x - domeR * 0.7 + (t / (tentCount - 1)) * domeR * 1.4;
+      const wave = Math.sin(j.tentaclePhase + t * 0.8) * 8;
+      const len = domeR * (1.2 + 0.3 * Math.sin(j.phase + t));
+      ctx.beginPath();
+      ctx.moveTo(tx, j.y);
+      ctx.bezierCurveTo(
+        tx + wave, j.y + len * 0.3,
+        tx - wave * 0.5, j.y + len * 0.7,
+        tx + wave * 0.3, j.y + len
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function disturbJellies(x, y) {
+    jellies.forEach(j => {
+      const dx = j.x - x, dy = j.y - y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 100) {
+        j.flash = 1;
+        j.vy -= 0.8;
+        j.vx += (dx / (dist + 1)) * 1.5;
+      }
+    });
+  }
+
+  // ── Anemones ──────────────────────────────────────────────────────────────
+  let anemones = [];
+
+  function initAnemones() {
+    anemones = [];
+    const count = 6 + Math.floor(Math.random() * 5);
+    for (let i = 0; i < count; i++) {
+      anemones.push({
+        x: (W * 0.05) + (i / (count - 1)) * (W * 0.9) + (Math.random() - 0.5) * W * 0.05,
+        baseY: H,
+        height: 30 + Math.random() * 40,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.008 + Math.random() * 0.008,
+        fronds: 8 + Math.floor(Math.random() * 5),
+        react: 0,
+        reactDir: 0,
+        colorT: Math.random()
+      });
+    }
+  }
+
+  function updateAnemones() {
+    anemones.forEach(a => {
+      a.phase += a.speed;
+      a.react *= 0.93;
+      // Check cursor proximity
+      const dx = mouse.x - a.x;
+      const dist = Math.abs(dx);
+      if (dist < 100) {
+        const touchNear = Math.sqrt(dx*dx + Math.pow(mouse.y - a.baseY, 2));
+        if (touchNear < 120) {
+          a.react = Math.min(1, a.react + 0.08);
+          a.reactDir = dx > 0 ? 1 : -1;
+        }
+      }
+    });
+  }
+
+  function drawAnemone(a) {
+    const bodyCol = a.colorT < 0.5 ? GREEN : CYAN;
+    const tipCol = a.colorT < 0.5 ? VIOLET : GREEN;
+    const stemAlpha = 0.5 + 0.3 * Math.sin(a.phase);
+
+    ctx.save();
+    // Stem
+    ctx.globalAlpha = stemAlpha;
+    ctx.strokeStyle = bodyCol;
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = bodyCol;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.baseY);
+    ctx.lineTo(a.x + Math.sin(a.phase) * 4, a.baseY - a.height);
+    ctx.stroke();
+
+    // Fronds
+    for (let f = 0; f < a.fronds; f++) {
+      const angle = (f / a.fronds) * Math.PI * 2;
+      const wave = Math.sin(a.phase + f * 0.7) * (12 + a.react * 20);
+      const reactWave = a.reactDir * a.react * 15;
+      const tipX = a.x + Math.cos(angle) * (14 + a.react * 8) + wave * 0.3 + reactWave;
+      const tipY = a.baseY - a.height - Math.abs(Math.sin(angle)) * 10 - wave * 0.5;
+
+      ctx.globalAlpha = (0.4 + 0.4 * Math.sin(a.phase + f)) * (0.7 + a.react * 0.3);
+      ctx.strokeStyle = bodyCol;
+      ctx.lineWidth = 1.5;
+      ctx.shadowBlur = 6 + a.react * 12;
+      ctx.shadowColor = bodyCol;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.baseY - a.height);
+      ctx.quadraticCurveTo(
+        a.x + Math.cos(angle) * 8 + reactWave * 0.5,
+        a.baseY - a.height + wave * 0.3,
+        tipX, tipY
+      );
+      ctx.stroke();
+
+      // Glowing tip dot
+      ctx.globalAlpha = 0.7 + 0.3 * Math.sin(a.phase * 1.5 + f);
+      ctx.fillStyle = tipCol;
+      ctx.shadowBlur = 10 + a.react * 15;
+      ctx.shadowColor = tipCol;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 2 + a.react * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function disturbAnemones(x, y) {
+    anemones.forEach(a => {
+      const dx = x - a.x;
+      const dist = Math.sqrt(dx*dx + Math.pow(y - a.baseY, 2));
+      if (dist < 150) {
+        a.react = Math.min(1, a.react + 0.6 * (1 - dist / 150));
+        a.reactDir = dx > 0 ? -1 : 1;
+      }
+    });
+  }
+
+  // ── Ripples ───────────────────────────────────────────────────────────────
+  let ripples = [];
+
+  function spawnRipples(x, y) {
+    for (let i = 0; i < 3; i++) {
+      ripples.push({
+        x, y,
+        r: 2,
+        maxR: 60 + i * 30,
+        alpha: 0.8 - i * 0.15,
+        speed: 1.5 + i * 0.5,
+        color: i === 1 ? VIOLET : CYAN
+      });
+    }
+    disturbPlankton(x, y, 2.5);
+    disturbJellies(x, y);
+    disturbAnemones(x, y);
+  }
+
+  function updateRipples() {
+    ripples = ripples.filter(r => r.r < r.maxR);
+    ripples.forEach(r => {
+      r.r += r.speed;
+      r.alpha = (1 - r.r / r.maxR) * (r.color === VIOLET ? 0.55 : 0.7);
+    });
+  }
+
+  function drawRipples() {
+    ripples.forEach(r => {
+      ctx.save();
+      ctx.globalAlpha = r.alpha;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 1.5;
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = r.color;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  // ── Ambient glow blobs ────────────────────────────────────────────────────
+  let blobs = [];
+
+  function initBlobs() {
+    blobs = [];
+    const colors = [CYAN, VIOLET, GREEN];
+    for (let i = 0; i < 3; i++) {
+      blobs.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.15,
+        vy: (Math.random() - 0.5) * 0.1,
+        r: 120 + Math.random() * 180,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.004 + Math.random() * 0.004,
+        color: colors[i]
+      });
+    }
+  }
+
+  function updateBlobs() {
+    blobs.forEach(b => {
+      b.phase += b.speed;
+      b.x += b.vx;
+      b.y += b.vy;
+      if (b.x < -b.r) b.x = W + b.r;
+      if (b.x > W + b.r) b.x = -b.r;
+      if (b.y < -b.r) b.y = H + b.r;
+      if (b.y > H + b.r) b.y = -b.r;
+    });
+  }
+
+  function drawBlobs() {
+    blobs.forEach(b => {
+      const alpha = 0.03 + 0.05 * (0.5 + 0.5 * Math.sin(b.phase));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+      grad.addColorStop(0, b.color);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // ── Flash pulse ───────────────────────────────────────────────────────────
+  let flashPulses = [];
+
+  function spawnFlashPulse(x, y) {
+    flashPulses.push({ x, y, r: 0, alpha: 0.9 });
+  }
+
+  function updateFlashPulses() {
+    flashPulses = flashPulses.filter(f => f.alpha > 0.01);
+    flashPulses.forEach(f => {
+      f.r += 4;
+      f.alpha *= 0.85;
+    });
+  }
+
+  function drawFlashPulses() {
+    flashPulses.forEach(f => {
+      ctx.save();
+      ctx.globalAlpha = f.alpha;
+      const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+      grad.addColorStop(0, CYAN + 'ff');
+      grad.addColorStop(0.4, VIOLET + '88');
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // ── Sand / bottom atmosphere ──────────────────────────────────────────────
+  function drawBottom() {
+    // Deep sediment gradient at bottom
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    const grad = ctx.createLinearGradient(0, H * 0.75, 0, H);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(0.5, NAVY);
+    grad.addColorStop(1, '#020810');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, H * 0.75, W, H * 0.25);
+    ctx.restore();
+
+    // Subtle rock shapes
+    ctx.save();
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = '#0a1f3d';
+    const rocks = [
+      { x: W*0.05, r: 45 }, { x: W*0.22, r: 60 }, { x: W*0.45, r: 35 },
+      { x: W*0.67, r: 55 }, { x: W*0.83, r: 40 }, { x: W*0.95, r: 30 }
+    ];
+    rocks.forEach(rock => {
+      ctx.beginPath();
+      ctx.ellipse(rock.x, H, rock.r, rock.r * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // ── Main loop ─────────────────────────────────────────────────────────────
+  function render() {
+    frame++;
+
+    // Trail fade
+    ctx.save();
+    ctx.globalAlpha = 0.15;
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    // Hard clear first frame
+    if (frame === 1) {
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    drawBlobs();
+    drawBottom();
+
+    updateBlobs();
+    updateRipples();
+    updatePlankton();
+    updateJellies();
+    updateAnemones();
+    updateFlashPulses();
+
+    drawRipples();
+    drawPlankton();
+    anemones.forEach(drawAnemone);
+    jellies.forEach(drawJelly);
+    drawFlashPulses();
+
+    // Passive mouse disturb while dragging
+    if (mouse.down && mouse.x > 0) {
+      const dx = mouse.x - mouse.prevX, dy = mouse.y - mouse.prevY;
+      const speed = Math.sqrt(dx*dx + dy*dy);
+      if (speed > 2) disturbPlankton(mouse.x, mouse.y, speed * 0.15);
+    }
+    mouse.prevX = mouse.x;
+    mouse.prevY = mouse.y;
+
+    requestAnimationFrame(render);
+  }
+
+  // ── Interaction ───────────────────────────────────────────────────────────
+  function getPos(e) {
+    if (e.touches) {
+      return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  let hintTimer = null;
+  function hideHintSoon() {
+    if (hintTimer) return;
+    hintTimer = setTimeout(() => { hintEl.classList.add('hidden'); }, 5000);
+  }
+  hideHintSoon();
+
+  canvas.addEventListener('mousedown', e => {
+    const { x, y } = getPos(e);
+    mouse.down = true; mouse.x = x; mouse.y = y;
+    cursorEl.classList.add('pressing');
+    spawnRipples(x, y);
+    spawnFlashPulse(x, y);
+  });
+
+  canvas.addEventListener('mousemove', e => {
+    const { x, y } = getPos(e);
+    mouse.x = x; mouse.y = y;
+    cursorEl.style.left = x + 'px';
+    cursorEl.style.top = y + 'px';
+    if (mouse.down) {
+      if (frame % 4 === 0) spawnRipples(x, y);
+    }
+  });
+
+  canvas.addEventListener('mouseup', () => {
+    mouse.down = false;
+    cursorEl.classList.remove('pressing');
+  });
+
+  canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const { x, y } = getPos(e);
+    mouse.down = true; mouse.x = x; mouse.y = y;
+    spawnRipples(x, y);
+    spawnFlashPulse(x, y);
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const { x, y } = getPos(e);
+    mouse.x = x; mouse.y = y;
+    if (frame % 4 === 0) spawnRipples(x, y);
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', () => {
+    mouse.down = false;
+    mouse.x = -999; mouse.y = -999;
+  });
+
+  window.addEventListener('resize', () => {
+    resize();
+    initBlobs();
+    initJellies();
+  });
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  resize();
+  initPlankton();
+  initJellies();
+  initBlobs();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
